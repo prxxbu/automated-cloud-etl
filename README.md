@@ -178,3 +178,19 @@ automated-cloud-etl/
 - [AWS Glue Spark job configuration](https://docs.aws.amazon.com/glue/latest/dg/add-job.html)
 - [AWS CloudFormation Glue trigger](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-glue-trigger.html)
 - [Apache Spark documentation](https://spark.apache.org/docs/3.5.4/)
+
+### Data-quality acceptance check
+
+After a local pipeline run, independently check the saved metrics without starting
+Spark:
+
+```bash
+python scripts/check_quality.py --output output --max-reject-rate 0.50
+```
+
+The command prints a JSON quality report and exits with status 0 when accepted,
+1 when the rejection budget is exceeded or no clean rows exist, and 2 for
+invalid/missing metrics. For the deliberately dirty synthetic sample, the
+rejection rate is 50%; choose a stricter threshold for real business data.
+This is a post-run check, not an atomic write gate. The pure-Python checks
+can also run on their own with `python -m pytest -q tests/test_quality.py`.
