@@ -1,0 +1,34 @@
+Actual local run — synthetic orders.csv
+PySpark 3.5.4; Python 3.12; Java 21 (development environment)
+The intended portable environment is Python 3.11 and Java 17.
+
+Daily sales
++----------+----------------+----------+-------------+-------------------+
+|order_date|completed_orders|units_sold|total_revenue|average_order_value|
++----------+----------------+----------+-------------+-------------------+
+|2025-01-01|2               |4         |105.00       |52.50              |
+|2025-01-02|2               |4         |130.00       |65.00              |
+|2025-01-03|1               |2         |14.50        |14.50              |
++----------+----------------+----------+-------------+-------------------+
+
+Rejected records
++--------+--------------------+
+|order_id|reject_reason       |
++--------+--------------------+
+|O1007   |invalid_timestamp   |
+|O1008   |invalid_quantity    |
+|O1009   |invalid_price       |
+|O1010   |invalid_status      |
+|O1011   |unsupported_currency|
+|O1002   |duplicate_order_id  |
++--------+--------------------+
+
+Data quality metrics
++----------+----------+-------------+
+|clean_rows|input_rows|rejected_rows|
++----------+----------+-------------+
+|6         |12        |6            |
++----------+----------+-------------+
+
+pytest: 4 passed
+CloudFormation template: cfn-lint passed (static check only)

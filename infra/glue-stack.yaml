@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Portfolio retail ETL - AWS Glue batch job and optional scheduled trigger.
+Parameters:
+  DataBucket:
+    Type: String
+    Description: Existing private S3 bucket in this AWS region, dedicated to this demo.
+  EnableSchedule:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Set true only after a successful manual run; recurring Glue jobs incur charges.
+Conditions:
+  ScheduleEnabled: !Equals [!Ref EnableSchedule, 'true']
+Resources:
+  GlueRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: glue.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: EtlAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: InspectBucket
+                Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:ListBucket
+                  - s3:ListBucketMultipartUploads
+                Resource: !Sub 'arn:${AWS::Partition}:s3:::${DataBucket}'
+              - Sid: ReadScriptAndInput
+                Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${DataBucket}/scripts/etl_job.py'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${DataBucket}/raw/*'
+              - Sid: ManageEtlOutputs
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:AbortMultipartUpload
+                  - s3:ListMultipartUploadParts
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${DataBucket}/curated/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${DataBucket}/temporary/*'
+              - Sid: WriteGlueLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws-glue/*'
+              - Sid: PublishGlueMetrics
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: Glue
+  BatchJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Description: Clean order records and produce analytics-ready Parquet snapshots.
+      Role: !GetAtt GlueRole.Arn
+      GlueVersion: '5.0'
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      ExecutionProperty:
+        MaxConcurrentRuns: 1
+      MaxRetries: 0
+      Timeout: 15
+      Command:
+        Name: glueetl
+        PythonVersion: '3'
+        ScriptLocation: !Sub 's3://${DataBucket}/scripts/etl_job.py'
+      DefaultArguments:
+        '--job-language': python
+        '--input': !Sub 's3://${DataBucket}/raw/orders/'
+        '--output': !Sub 's3://${DataBucket}/curated'
+        '--TempDir': !Sub 's3://${DataBucket}/temporary/'
+        '--job-bookmark-option': job-bookmark-disable
+        '--enable-metrics': 'true'
+  DailySchedule:
+    Type: AWS::Glue::Trigger
+    Condition: ScheduleEnabled
+    Properties:
+      Type: SCHEDULED
+      Description: Run ETL daily at 02:00 UTC (10:00 Singapore time).
+      Schedule: 'cron(0 2 * * ? *)'
+      StartOnCreation: true
+      Actions:
+        - JobName: !Ref BatchJob
+Outputs:
+  JobName:
+    Value: !Ref BatchJob
+  DataBucket:
+    Value: !Ref DataBucket

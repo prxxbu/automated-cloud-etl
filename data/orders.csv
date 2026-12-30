@@ -1,0 +1,13 @@
+order_id,order_timestamp,customer_id,category,quantity,unit_price,status,currency
+O1001,2025-01-01 09:15:00,C001,kitchen,2,12.50,completed,SGD
+O1002,2025-01-01 10:00:00,C002,electronics,1,40.00,completed,SGD
+O1002,2025-01-01 10:30:00,C002,electronics,2,40.00,completed,SGD
+O1003,2025-01-01 11:00:00,C003,home,1,15.00,cancelled,SGD
+O1004,2025-01-02 08:00:00,C001,kitchen,3,10.00,completed,SGD
+O1005,2025-01-02 15:45:00,C004,electronics,1,100.00,completed,SGD
+O1006,2025-01-03 17:30:00,C005,home,2,7.25,completed,SGD
+O1007,invalid-date,C006,home,1,9.99,completed,SGD
+O1008,2025-01-03 18:00:00,C007,home,-1,5.00,completed,SGD
+O1009,2025-01-03 18:15:00,C008,kitchen,2,abc,completed,SGD
+O1010,2025-01-03 18:30:00,C009,kitchen,1,10.00,pending,SGD
+O1011,2025-01-03 18:45:00,C010,home,1,12.00,completed,USD
